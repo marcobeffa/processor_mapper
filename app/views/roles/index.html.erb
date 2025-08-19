@@ -1,0 +1,77 @@
+<!-- app/views/roles/index.html.erb -->
+<div class="sm:flex sm:items-center">
+  <div class="sm:flex-auto">
+    <h1 class="text-2xl font-semibold text-gray-900">Ruoli Aziendali</h1>
+    <p class="mt-2 text-sm text-gray-700">Lista di tutti i ruoli con i relativi process map.</p>
+  </div>
+  <div class="mt-4 sm:mt-0 sm:ml-16 sm:flex-none">
+    <%= link_to new_role_path, class: "inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto" do %>
+      ➕ Nuovo Ruolo
+    <% end %>
+  </div>
+</div>
+
+<div class="mt-8 flow-root">
+  <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <% @roles.each do |role| %>
+      <div class="bg-white overflow-hidden shadow rounded-lg">
+        <div class="p-6">
+          <div class="flex items-center">
+            <div class="flex-shrink-0">
+              <div class="w-8 h-8 rounded-full" style="background-color: <%= role.color %>"></div>
+            </div>
+            <div class="ml-5 w-0 flex-1">
+              <dl>
+                <dt class="text-sm font-medium text-gray-500 truncate">Ruolo</dt>
+                <dd class="text-lg font-medium text-gray-900"><%= role.name %></dd>
+              </dl>
+            </div>
+          </div>
+          <div class="mt-4">
+            <p class="text-sm text-gray-600"><%= role.description %></p>
+          </div>
+          <div class="mt-4 flex justify-between">
+            <span class="text-sm text-gray-500">
+              <%= pluralize(role.workflows.count, 'workflow') %>
+            </span>
+            <span class="text-sm text-gray-500">
+              <%= pluralize(role.steps.count, 'step') %>
+            </span>
+          </div>
+        </div>
+        <div class="bg-gray-50 px-6 py-3">
+          <div class="flex justify-between">
+            <%= link_to process_map_role_path(role), class: "text-indigo-600 hover:text-indigo-900 text-sm font-medium" do %>
+              🗺️ Visualizza Process Map
+            <% end %>
+            <div class="flex space-x-2">
+              <%= link_to edit_role_path(role), class: "text-gray-600 hover:text-gray-900" do %>
+                ✏️
+              <% end %>
+              <%= link_to role_path(role), method: :delete, 
+                    confirm: "Sei sicuro?", 
+                    class: "text-red-600 hover:text-red-900" do %>
+                🗑️
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<% if @roles.empty? %>
+  <div class="text-center mt-12">
+    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+    </svg>
+    <h3 class="mt-2 text-sm font-medium text-gray-900">Nessun ruolo</h3>
+    <p class="mt-1 text-sm text-gray-500">Inizia creando un nuovo ruolo aziendale.</p>
+    <div class="mt-6">
+      <%= link_to new_role_path, class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700" do %>
+        ➕ Nuovo Ruolo
+      <% end %>
+    </div>
+  </div>
+<% end %>

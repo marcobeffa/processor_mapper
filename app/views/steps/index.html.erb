@@ -1,0 +1,240 @@
+<!-- app/views/steps/index.html.erb -->
+<div class="mb-8">
+  <nav class="flex" aria-label="Breadcrumb">
+    <ol class="flex items-center space-x-4">
+      <li><%= link_to "Ruoli", roles_path, class: "text-gray-400 hover:text-gray-500" %></li>
+      <li><%= link_to @role.name, role_workflows_path(@role), class: "text-gray-400 hover:text-gray-500" %></li>
+      <li><span class="text-gray-500"><%= @workflow.name %></span></li>
+    </ol>
+  </nav>
+</div>
+
+<div class="sm:flex sm:items-center">
+  <div class="sm:flex-auto">
+    <h1 class="text-2xl font-semibold text-gray-900">
+      📍 Steps - <%= @workflow.name %>
+    </h1>
+    <p class="mt-2 text-sm text-gray-700">
+      Gestisci gli step (stazioni) del workflow. Puoi creare nuovi step o aggiungere step esistenti.
+    </p>
+  </div>
+  <div class="mt-4 sm:mt-0 sm:ml-16 sm:flex-none space-x-3">
+    <%= link_to new_role_workflow_step_path(@role, @workflow), 
+          class: "inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700" do %>
+      ➕ Nuovo Step
+    <% end %>
+  </div>
+</div>
+
+<!-- Info Workflow -->
+<div class="mt-6 bg-white shadow rounded-lg p-6">
+  <div class="flex items-center space-x-4">
+    <div class="w-12 h-12 rounded-full flex items-center justify-center" 
+         style="background-color: <%= @workflow.color %>">
+      <span class="text-white font-bold">🚇</span>
+    </div>
+    <div>
+      <h3 class="text-lg font-medium text-gray-900"><%= @workflow.name %></h3>
+      <p class="text-sm text-gray-500"><%= @workflow.description %></p>
+    </div>
+    <div class="flex-1"></div>
+    <div class="text-right">
+      <div class="text-sm text-gray-500">Steps configurati</div>
+      <div class="text-2xl font-bold text-gray-900"><%= @workflow_steps.count %></div>
+    </div>
+  </div>
+</div>
+
+<!-- Steps del Workflow (Ordinabili) -->
+<div class="mt-8">
+  <h3 class="text-lg font-medium text-gray-900 mb-4">Steps nel Workflow</h3>
+  
+  <% if @workflow_steps.any? %>
+    <div id="workflow-steps" class="bg-white shadow overflow-hidden sm:rounded-md">
+      <ul class="divide-y divide-gray-200" id="sortable-steps">
+        <% @workflow_steps.each do |workflow_step| %>
+          <li class="step-item" data-step-id="<%= workflow_step.step.id %>">
+            <div class="px-4 py-4 sm:px-6">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                  <!-- Drag Handle -->
+                  <div class="drag-handle cursor-move text-gray-400 hover:text-gray-600">
+                    ⋮⋮
+                  </div>
+                  
+                  <!-- Order Position -->
+                  <div class="flex-shrink-0">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-100 text-indigo-800 text-sm font-medium">
+                      <%= workflow_step.order_position %>
+                    </span>
+                  </div>
+                  
+                  <!-- Step Info -->
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-medium text-gray-900">
+                      <%= workflow_step.step.name %>
+                    </p>
+                    <p class="text-sm text-gray-500">
+                      <%= workflow_step.step.description %>
+                    </p>
+                    <div class="mt-1 flex items-center space-x-4 text-xs text-gray-400">
+                      <span>⏱️ <%= workflow_step.step.duration %> min</span>
+                      <span>📍 (<%= workflow_step.step.x_position %>, <%= workflow_step.step.y_position %>)</span>
+                      <% if workflow_step.step.workflows.count > 1 %>
+                        <span class="text-amber-600">🔄 Condiviso (<%= workflow_step.step.workflows.count %> workflows)</span>
+                      <% end %>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Actions -->
+                <div class="flex items-center space-x-2">
+                  <%= link_to edit_role_workflow_step_path(@role, @workflow, workflow_step.step), 
+                        class: "text-indigo-600 hover:text-indigo-900 p-1" do %>
+                    ✏️
+                  <% end %>
+                  <%= link_to role_workflow_step_path(@role, @workflow, workflow_step.step), 
+                        method: :delete,
+                        confirm: "Rimuovere '#{workflow_step.step.name}' da questo workflow?",
+                        class: "text-red-600 hover:text-red-900 p-1" do %>
+                    🗑️
+                  <% end %>
+                </div>
+              </div>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+    
+    <!-- Stats -->
+    <div class="mt-4 bg-gray-50 rounded-lg p-4">
+      <div class="grid grid-cols-3 gap-4 text-center">
+        <div>
+          <div class="text-2xl font-bold text-gray-900"><%= @workflow_steps.count %></div>
+          <div class="text-sm text-gray-500">Total Steps</div>
+        </div>
+        <div>
+          <div class="text-2xl font-bold text-gray-900"><%= @workflow.steps.sum(:duration) %></div>
+          <div class="text-sm text-gray-500">Minuti Totali</div>
+        </div>
+        <div>
+          <div class="text-2xl font-bold text-gray-900">
+            <%= @workflow.steps.joins(:workflow_steps).where(workflow_steps: { workflow_id: @workflow.id }).distinct.joins(:workflows).where.not(workflows: { id: @workflow.id }).count %>
+          </div>
+          <div class="text-sm text-gray-500">Steps Condivisi</div>
+        </div>
+      </div>
+    </div>
+  <% else %>
+    <!-- Empty State -->
+    <div class="text-center py-12 bg-white rounded-lg shadow">
+      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+      </svg>
+      <h3 class="mt-2 text-sm font-medium text-gray-900">Nessun step</h3>
+      <p class="mt-1 text-sm text-gray-500">
+        Inizia aggiungendo il primo step a questo workflow.
+      </p>
+      <div class="mt-6">
+        <%= link_to new_role_workflow_step_path(@role, @workflow), 
+              class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700" do %>
+          📍 Crea Primo Step
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<!-- Steps Disponibili per Aggiunta -->
+<% if @available_steps.any? %>
+  <div class="mt-8">
+    <h3 class="text-lg font-medium text-gray-900 mb-4">Steps Disponibili</h3>
+    <p class="text-sm text-gray-600 mb-4">
+      Questi step esistono già e possono essere aggiunti a questo workflow:
+    </p>
+    
+    <div class="bg-white shadow overflow-hidden sm:rounded-md">
+      <ul class="divide-y divide-gray-200">
+        <% @available_steps.each do |step| %>
+          <li>
+            <div class="px-4 py-4 sm:px-6">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                  <div class="flex-shrink-0">
+                    <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+                      <span class="text-gray-600 text-xs">📍</span>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="text-sm font-medium text-gray-900"><%= step.name %></p>
+                    <p class="text-sm text-gray-500"><%= step.description %></p>
+                    <div class="mt-1 text-xs text-gray-400">
+                      ⏱️ <%= step.duration %> min • 📍 (<%= step.x_position %>, <%= step.y_position %>)
+                    </div>
+                  </div>
+                </div>
+                <%= link_to add_existing_role_workflow_step_path(@role, @workflow, step_id: step.id), 
+                      method: :post,
+                      class: "inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded text-indigo-700 bg-indigo-100 hover:bg-indigo-200" do %>
+                  ➕ Aggiungi
+                <% end %>
+              </div>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>
+
+<!-- Actions Footer -->
+<div class="mt-8 flex justify-between">
+  <%= link_to role_workflows_path(@role), 
+        class: "inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50" do %>
+    ← Torna ai Workflows
+  <% end %>
+  
+  <div class="flex space-x-3">
+    <%= link_to process_map_role_path(@role), 
+          class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700" do %>
+      🗺️ Visualizza Process Map
+    <% end %>
+  </div>
+</div>
+
+<!-- JavaScript per Drag & Drop -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const sortableList = document.getElementById('sortable-steps');
+    
+    if (sortableList) {
+      Sortable.create(sortableList, {
+        handle: '.drag-handle',
+        animation: 150,
+        onEnd: function(evt) {
+          const stepIds = Array.from(sortableList.children).map(item => 
+            item.getAttribute('data-step-id')
+          );
+          
+          // Aggiorna i numeri di posizione visivamente
+          sortableList.children.forEach((item, index) => {
+            const badge = item.querySelector('.rounded-full');
+            if (badge) badge.textContent = index + 1;
+          });
+          
+          // Salva il nuovo ordine sul server
+          fetch('<%= reorder_role_workflow_steps_path(@role, @workflow) %>', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+            },
+            body: JSON.stringify({ step_ids: stepIds })
+          });
+        }
+      });
+    }
+  });
+</script>

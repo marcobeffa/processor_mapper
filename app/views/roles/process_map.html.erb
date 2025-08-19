@@ -1,0 +1,163 @@
+<!-- app/views/roles/process_map.html.erb -->
+<div class="bg-white shadow rounded-lg overflow-hidden">
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-blue-500 via-red-500 to-yellow-500 px-6 py-8 text-center">
+    <h1 class="text-3xl font-light text-white">🗺️ <%= @role.name %> Process Map</h1>
+    <p class="mt-2 text-blue-100"><%= @role.description %></p>
+  </div>
+
+  <!-- Mappa -->
+  <div id="process-map" class="w-full h-96 bg-white relative"></div>
+
+  <!-- Legenda -->
+  <div class="bg-gray-50 px-6 py-4">
+    <div class="flex flex-wrap justify-center gap-6">
+      <% @role.workflows.each do |workflow| %>
+        <div class="flex items-center space-x-2">
+          <div class="w-6 h-1.5 rounded-full" style="background-color: <%= workflow.color %>"></div>
+          <span class="text-sm font-medium text-gray-700"><%= workflow.name %></span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Info Panel (nascosto inizialmente) -->
+  <div id="step-info" class="hidden bg-blue-50 border-l-4 border-blue-400 p-4 mx-6 mb-4 rounded">
+    <h4 class="text-lg font-medium text-blue-900">Informazioni Step</h4>
+    <div id="step-details" class="mt-2 text-sm text-blue-700"></div>
+  </div>
+
+  <!-- Azioni -->
+  <div class="bg-gray-50 px-6 py-4 border-t flex justify-between">
+    <%= link_to roles_path, class: "inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50" do %>
+      ← Torna ai Ruoli
+    <% end %>
+    
+    <div class="flex space-x-3">
+      <%= link_to edit_role_path(@role), class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700" do %>
+        ✏️ Modifica Ruolo
+      <% end %>
+      
+      <%= link_to role_workflows_path(@role), class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700" do %>
+        🚇 Gestisci Workflows
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript per la mappa -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const processMapData = <%= @process_map_data.to_json.html_safe %>;
+    
+    function getStepColor(workflows) {
+      // Mappa i colori dai workflows del database
+      <% color_map = @role.workflows.pluck(:name, :color).to_h %>
+      const colorMap = <%= color_map.to_json.html_safe %>;
+      return colorMap[workflows[0]] || "#333";
+    }
+
+    function initProcessMap() {
+      const width = 1000;
+      const height = 380;
+      const padding = 50;
+
+      // Pulisce il contenitore
+      d3.select("#process-map").selectAll("*").remove();
+
+      // Crea SVG
+      const svg = d3.select("#process-map")
+        .append("svg")
+        .attr("width", "100%")
+        .attr("height", "100%")
+        .attr("viewBox", `0 0 ${width} ${height}`)
+        .style("background", "#ffffff");
+
+      // Gruppo principale
+      const g = svg.append("g")
+        .attr("transform", `translate(${padding}, ${padding})`);
+
+      // Disegna i workflows (linee)
+      processMapData.workflows.forEach(workflow => {
+        const workflowSteps = workflow.steps.map(stepId => 
+          processMapData.steps.find(s => s.id === stepId)
+        ).filter(s => s);
+
+        if (workflowSteps.length < 2) return;
+
+        const lineGenerator = d3.line()
+          .x(d => d.x * 0.8)
+          .y(d => d.y)
+          .curve(d3.curveLinear);
+
+        g.append("path")
+          .datum(workflowSteps)
+          .attr("class", "workflow-line")
+          .attr("d", lineGenerator)
+          .style("stroke", workflow.color)
+          .style("stroke-width", 8)
+          .style("fill", "none")
+          .style("stroke-linecap", "round");
+      });
+
+      // Disegna gli step (stazioni)
+      processMapData.steps.forEach(step => {
+        const isIntersection = step.workflows.length > 1;
+        
+        // Cerchio dello step
+        g.append("circle")
+          .attr("class", "step-station")
+          .attr("cx", step.x * 0.8)
+          .attr("cy", step.y)
+          .attr("r", isIntersection ? 10 : 7)
+          .style("fill", "white")
+          .style("stroke", isIntersection ? "#333" : getStepColor(step.workflows))
+          .style("stroke-width", 3)
+          .style("cursor", "pointer")
+          .on("click", function() {
+            showStepInfo(step);
+          })
+          .on("mouseover", function() {
+            d3.select(this).style("stroke-width", 5);
+          })
+          .on("mouseout", function() {
+            d3.select(this).style("stroke-width", 3);
+          });
+
+        // Label dello step
+        g.append("text")
+          .attr("class", "step-label")
+          .attr("x", step.x * 0.8)
+          .attr("y", step.y - 15)
+          .text(step.name)
+          .style("font-size", "11px")
+          .style("font-weight", "bold")
+          .style("text-anchor", "middle")
+          .style("fill", "#333")
+          .style("pointer-events", "none");
+      });
+
+      console.log("Process Map caricata per ruolo:", processMapData.role);
+    }
+
+    function showStepInfo(step) {
+      const infoPanel = document.getElementById("step-info");
+      const stepDetails = document.getElementById("step-details");
+      
+      stepDetails.innerHTML = `
+        <div class="grid grid-cols-1 gap-2">
+          <div[48;44;153;1408;2142t><strong>Step:</strong> ${step.name}</div>
+          <div><strong>Workflows:</strong> ${step.workflows.join(", ")}</div>
+          <div><strong>Descrizione:</strong> ${step.description}</div>
+          <div><strong>Durata stimata:</strong> ${step.duration}</div>
+        </div>
+      `;
+      
+      infoPanel.classList.remove("hidden");
+      infoPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Inizializza la mappa
+    initProcessMap();
+  });
+</script>
