@@ -1812,3 +1812,24 @@ user
 certificazioni
 affiliazioni 
 accreditamento
+
+
+
+enum: content_type, content_type,1
+_conf1g.ym
+content: 0, rails40
+# contenuto semplice
+chapter: 1,
+rails4b/ # sottosezione di un corso
+section: 2,
+# menu/nav, mostra figli
+path: 3,
+tree_questionaire: 4,
+questionaire: 5, # insieme di corsi o sezioni
+question: 6,
+answer: 7, # domanda con opzioni (figli)
+course: 8,
+# contenitore di capitoli
+option: 9
+# opzione da scegliere
+｝
